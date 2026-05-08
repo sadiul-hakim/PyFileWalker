@@ -2,6 +2,7 @@ import os
 
 
 def show_path(visited_path: list):
+    clear_screen()
     path = visited_path[len(visited_path)-1]
     print(path)
     path_list = list(path.iterdir())
@@ -14,7 +15,22 @@ def show_path(visited_path: list):
 
     for index, item in enumerate(path_list):
         icon = "📁" if item.is_dir() else "📄"
-        print(f"{index+1}. {icon} {item.name}")
+        name = format_fixed_width(item.name)
+
+        # 📁 Folder info
+        if item.is_dir():
+            try:
+                count = len(list(item.iterdir()))
+                extra = f"{count} items"
+            except PermissionError:
+                extra = "no access"
+
+        # 📄 File info
+        else:
+            size = item.stat().st_size
+            extra = format_size(size)
+
+        print(f"{index + 1}. {icon} {name}  ({extra})")
 
 
 def walk(visited_path: list):
@@ -59,3 +75,42 @@ def take_path_input(max: int):
     except:
         print("Invalid Input!")
         return take_path_input()
+
+
+def clear_screen():
+    try:
+        os.system("cls" if os.name == 'nt' else "clear")
+    except:
+        print("Failed to clear the screen")
+
+
+def format_size(size_bytes: int):
+
+    if size_bytes < 1024:
+        return f"{size_bytes} B"
+
+    elif size_bytes < 1024 ** 2:
+        return f"{size_bytes / 1024:.1f} KB"
+
+    elif size_bytes < 1024 ** 3:
+        return f"{size_bytes / (1024 ** 2):.1f} MB"
+
+    else:
+        return f"{size_bytes / (1024 ** 3):.1f} GB"
+
+
+def format_fixed_width(name: str, width: int = 63) -> str:
+
+    if len(name) == width:
+        return name
+
+    if len(name) < width:
+        return name + " " * (width - len(name))
+
+    # too long → keep start + end, middle "..."
+    keep = width - 3
+
+    left = keep // 2
+    right = keep - left
+
+    return name[:left] + "..." + name[-right:]
